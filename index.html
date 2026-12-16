@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Flightyear · Your year in flights</title>
+  <meta name="description" content="Paste the cities you visited and download a video of your route around the globe. Free, open source and made in your browser.">
+  <meta property="og:title" content="Flightyear · Your year in flights">
+  <meta property="og:url" content="https://jkuncheria.github.io/flightyear/">
+  <meta property="og:type" content="website">
+  <meta property="og:image:alt" content="A plane flies from Lisbon to Athens on a 3D globe in Flightyear.">
+  <meta property="og:description" content="Turn a list of cities into a travel video. Free, no sign-up.">
+  <meta property="og:image" content="https://jkuncheria.github.io/flightyear/assets/preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@SonGokuAI">
+  <meta name="theme-color" content="#f5f8fe">
+  <link rel="icon" href="assets/flightyear.svg">
+  <link rel="preload" href="assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/earth.jpg" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="cities.js"></script>
+  <script defer src="globe.js"></script>
+  <script defer src="encoder.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.67 22.61c.58.1.79-.25.79-.56v-2.17c-3.24.7-3.92-1.37-3.92-1.37-.52-1.35-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.27 3.39.97.1-.75.4-1.27.74-1.56-2.58-.3-5.3-1.29-5.3-5.74 0-1.27.46-2.31 1.2-3.12-.12-.3-.52-1.48.13-3.07 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.81 0c2.21-1.5 3.18-1.19 3.18-1.19.65 1.59.25 2.77.13 3.07.75.81 1.2 1.85 1.2 3.12 0 4.46-2.73 5.44-5.32 5.73.42.36.79 1.07.79 2.17v3.17c0 .31.2.67.8.56A11.6 11.6 0 0 0 12 .7z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="start" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 12h8m-8 4h5"/><rect x="9" y="2" width="6" height="5" rx="1"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="drag" viewBox="0 0 24 24"><path stroke-width="3.4" d="M9 5h0m6 0h0M9 12h0m6 0h0M9 19h0m6 0h0"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7.5 5v14m9-14v14"/></symbol>
+    <symbol id="fullscreen" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img src="assets/flightyear.svg" alt="" width="38" height="38">Flightyear</div>
+    <nav><a class="maker" href="https://x.com/SonGokuAI" target="_blank" rel="noopener">Made by Justin <svg><use href="#arrow"/></svg></a>
+      <a href="https://github.com/jkuncheria/flightyear" class="repo" target="_blank" rel="noopener"><svg><use href="#github"/></svg> GitHub</a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Your year in flights</h1>
+      <p>List the cities you visited in order and download a video of your route around the world.</p>
+    </div>
+    <section class="player" aria-label="Travel video preview" id="player">
+      <canvas id="film" width="720" height="1280" aria-label="Animated globe preview"></canvas>
+      <div class="loading" id="loading" role="status">Loading the globe…</div>
+      <div class="controls">
+        <button id="toggle" aria-label="Play" disabled><svg><use href="#play"/></svg></button>
+        <input type="range" min="0" max="1" step="0.01" value="0" id="scrub" aria-label="Video position" disabled>
+        <output id="duration">0:00</output>
+        <button id="expand" aria-label="Expand preview"><svg><use href="#fullscreen"/></svg></button>
+      </div>
+    </section>
+    <section class="editor" aria-label="Route editor">
+      <div class="tools">
+        <label class="year"><select id="year" aria-label="Video year"></select><svg><use href="#down"/></svg></label>
+        <button class="text" id="paste" disabled><svg><use href="#copy"/></svg>Paste list</button>
+      </div>
+      <div class="lookup">
+        <svg><use href="#search"/></svg>
+        <input id="city" placeholder="Search for a city or airport" aria-label="Search for a city or airport" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" spellcheck="false" autocomplete="off" disabled>
+        <div id="suggestions" role="listbox" hidden></div>
+      </div>
+      <div class="summary"><span id="count">Example route</span><button class="text" id="clear" disabled>Clear</button></div>
+      <ol id="route" aria-label="Stops in travel order"></ol>
+      <p id="message" role="status"></p>
+      <button class="primary" id="export" disabled><svg><use href="#download"/></svg><span>Download video</span></button>
+      <div class="private"><svg><use href="#lock"/></svg>Your route stays on this device.</div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/jkuncheria/flightyear#readme" target="_blank" rel="noopener">Free and open source</a>
+    <span>Earth by <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/" target="_blank" rel="noopener">NASA</a>. Places from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> and <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a>.</span>
+  </footer>
+  <dialog id="pasteBox" aria-labelledby="pasteTitle">
+    <form id="pasteForm">
+      <button class="dismiss" type="button" aria-label="Close"><svg><use href="#close"/></svg></button>
+      <h2 id="pasteTitle">Paste your route</h2>
+      <p>List your stops in order, including trips back home. Use commas, arrows or one stop per line.</p>
+      <textarea id="pasted" rows="5" placeholder="London, Lisbon, Athens, London" aria-label="Cities or airport codes" maxlength="5000" autofocus></textarea>
+      <div id="reads" role="status"></div>
+      <label class="append"><input type="checkbox" id="append"> Add to my current route</label>
+      <button type="submit" class="primary" id="useList">Use this route</button>
+    </form>
+  </dialog>
+  <dialog id="saveBox" aria-labelledby="saveTitle">
+    <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="saveTitle">Making your video</h2>
+    <p role="status" id="saveNote"></p>
+    <progress id="progress" max="1" value="0"></progress>
+    <a id="save" class="primary" hidden><svg><use href="#download"/></svg><span>Save video</span></a>
+    <button class="text" id="share" hidden>Share video</button>
+    <a id="follow" href="https://x.com/SonGokuAI" target="_blank" rel="noopener" hidden>More from @SonGokuAI <svg><use href="#arrow"/></svg></a>
+  </dialog>
+  <noscript>Enable JavaScript to make your video in this browser.</noscript>
+</body>
+</html>
