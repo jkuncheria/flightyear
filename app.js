@@ -73,7 +73,8 @@
     if (e.key === 'Escape' && document.body.classList.contains('expanded')) expand(false);
   });
   document.addEventListener('click', e => {
-    if (document.body.classList.contains('expanded') && !$('player').contains(e.target)) expand(false);
+    // The expand button replaces its SVG during the click. Use the original event path.
+    if (document.body.classList.contains('expanded') && !e.composedPath().includes($('player'))) expand(false);
   });
 
   function stopButton(kind, name, icon) {
