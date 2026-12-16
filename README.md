@@ -14,6 +14,8 @@ Turn a list of cities, airport names or airport codes into a vertical video of y
 
 You can enter up to 75 stops. Flying home twice draws both return legs. The last frame counts each distinct stop and country code once. Consecutive repeats collapse into a single stop.
 
+The opening zoom lasts two seconds. The camera follows the plane between stops, then pulls back for the final count and flags. Each leg lasts a whole number of beats at 120 BPM. For a matching soundtrack, line up the first beat of a 120 BPM track with the start of the video. Exports are silent.
+
 The map illustrates your itinerary. It draws arcs between approximate locations and groups many airports by metro area. Actual flight paths and airport coordinates can differ. Smaller places may be missing from search.
 
 ## Run locally

@@ -8,6 +8,7 @@
   const ease=t=>(t=clamp(t),t*t*(3-2*t));
   const step=(a,b,x)=>ease((x-a)/(b-a));
   const mix=(a,b,t)=>a+(b-a)*t;
+  const tilt=distance=>mix(.775,.45,step(.23,1.56,distance));
   const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
   const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -30,7 +31,8 @@
     }};
   }
 
-  function camera([center,right],distance,pitch) {
+  function camera([center,right],distance,pitch,heading=0) {
+    if(heading) right=turn(right,center,heading);
     const north=cross(center,right);
     const up=add(mul(north,cos(pitch)),mul(center,sin(pitch)));
     const look=add(mul(north,sin(pitch)),mul(center,-cos(pitch)));
@@ -87,17 +89,17 @@
           // Reproject the longitude seam for correct filtering over the Pacific.
           if(uv.x<.003 || uv.x>.997) tex=texture2D(earth,uv,-10.).rgb;
           float sea=smoothstep(.03,.22,tex.b-tex.r);
-          vec3 water=tex*vec3(.6,1.12,1.24)+vec3(.008,.043,.078);
-          vec3 land=tex*vec3(1.12,1.13,1.10)+vec3(.021,.046,.069);
-          float light=1.0-.14*dot(p,right)+.045*dot(p,up);
+          vec3 water=tex*vec3(.69,1.04,1.03)+vec3(.004,.02,.046);
+          vec3 land=tex*vec3(1.07,1.12,1.09)+vec3(.012,.026,.041);
+          float light=.964-.13*dot(p,right)+.045*dot(p,up);
           color=mix(land,water,sea)*light;
           float rim=1.-mu;
-          color=mix(color,vec3(.17,.52,.91),.48*rim*rim);
-          color+=vec3(.31,.49,.61)*pow(rim,11.);
+          color=mix(color,vec3(.16,.36,.64),.38*rim*rim);
+          color+=vec3(.27,.43,.58)*pow(rim,10.);
         } else {
           float h=max(0.,-disc);
           color=vec3(.016,.039,.085)+vec3(.010,.042,.083)*smoothstep(-.3,.42,xy.y);
-          color+=vec3(.04,.21,.48)*exp(-28.*h)+vec3(.24,.48,.71)*exp(-196.*h);
+          color+=vec3(.055,.14,.30)*exp(-23.*h)+vec3(.22,.40,.58)*exp(-144.*h);
           vec2 v=gl_FragCoord.xy;
           float star=fract(52.982*fract(dot(floor(v),vec2(.06711056,.00583715))));
           color+=step(.99936,star)*.34*smoothstep(.02,.42,h);
@@ -179,23 +181,59 @@
     };
   }
 
-  const planeBody=new Path2D('M0 -39 C4 -39 6 -33 6 -25 L6 -4 L5 17 Q5 29 0 36 Q-5 29 -5 17 L-6 -4 L-6 -25 C-6 -33 -4 -39 0 -39Z');
-  const wing=new Path2D('M3 -13 L33 8 Q35 10 34 15 L4 5Z M2 20 L14 29 L14 33 L2 30Z');
+  const planeBody=new Path2D('M0 -36 C2 -36 5 -31 5 -24 L5 13 C5 21 2 34 0 36 C-2 34 -5 21 -5 13 L-5 -24 C-5 -31 -2 -36 0 -36Z');
+  const wing=new Path2D('M2 -13 Q5 -12 9 -9 L29 4 Q31 5 32 8 L32 11 L30 10 L12 5 Q8 4 3 7 Z M1 21 L12 29 Q13 30 13 33 L2 30 Z');
+  const nacelle=new Path2D('M10 -10 Q10 -12 13 -12 Q16 -12 16 -10 L15 0 L11 0Z');
+  const glass=new Path2D('M.4 -31 L2.6 -30 L3.5 -27 L.4 -28.6 Z');
   function aircraft(ctx,x,y,angle,scale,bank=0) {
     ctx.save();
     ctx.translate(x,y); ctx.rotate(angle); ctx.scale(scale,scale);
-    ctx.shadowColor='rgba(0,13,47,.75)';ctx.shadowBlur=7;ctx.shadowOffsetY=3;
-    for(let side of [-1,1]){
-      ctx.save(); ctx.scale(side*(1+side*bank*.12),1);
-      ctx.fillStyle='#c0d6ef';ctx.fillRect(14,-8,5,10);
-      ctx.fillStyle=side*bank>.25?'#dbedff':'#fcfdff';ctx.fill(wing);
+    const small=scale<.6, roll=small?0:clamp(bank,-1,1);
+    const span=1-.1*roll*roll;
+
+    // Cast a single soft silhouette beneath the paint.
+    ctx.shadowColor='rgba(0,12,38,.82)';
+    ctx.shadowBlur=scale*7; ctx.shadowOffsetY=scale*3;
+    ctx.fillStyle='#fff'; ctx.fill(planeBody);
+    for(const side of [-1,1]){
+      ctx.save(); ctx.scale(side*span,1);
+      ctx.fill(wing); ctx.fill(nacelle);
       ctx.restore();
     }
-    const g=ctx.createLinearGradient(-6,0,6,0);
-    g.addColorStop(0,'#bbd1f1');g.addColorStop(.33,'#fff');g.addColorStop(.74,'#fff');g.addColorStop(1,'#b2cae9');
-    ctx.fillStyle=g;ctx.fill(planeBody);
-    ctx.shadowColor='transparent';ctx.lineWidth=2.3;ctx.strokeStyle='#58799c';
-    ctx.beginPath();ctx.arc(0,-26,4.7,-2.57,-.57);ctx.stroke();
+    ctx.shadowColor='transparent';
+    for(const side of [-1,1]){
+      ctx.save(); ctx.scale(side*span,1);
+      const bright=side*roll<.25;
+      ctx.fillStyle=small?'#fff':'#dceafb'; ctx.fill(nacelle);
+      if(!small){
+        ctx.fillStyle='#fff'; ctx.fillRect(10.6,-10,2.4,8);
+        ctx.fillStyle='#89a2c1'; ctx.fillRect(10.7,-11,4.6,1);
+      }
+      ctx.fillStyle=bright?'#feffff':'#d6e6f8'; ctx.fill(wing);
+      if(!small){
+        ctx.lineWidth=1.2; ctx.lineCap='round';
+        ctx.strokeStyle=bright?'#d2e2f4':'#aec9e1';
+        ctx.beginPath(); ctx.moveTo(6,4.7); ctx.lineTo(12,4.4); ctx.lineTo(30,9.4); ctx.stroke();
+        ctx.strokeStyle='#fff';
+        ctx.beginPath(); ctx.moveTo(6,-10.2); ctx.lineTo(29,4.9); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(!small){
+      const paint=ctx.createLinearGradient(-5,0,5,0);
+      paint.addColorStop(0,'#bbd3ed');
+      paint.addColorStop(.28+.1*roll,'#fff');
+      paint.addColorStop(.64+.1*roll,'#fff');
+      paint.addColorStop(1,'#aec6df');
+      ctx.fillStyle=paint;
+      ctx.fill(planeBody);
+      ctx.fillStyle='#355578';
+      ctx.fill(glass); ctx.scale(-1,1); ctx.fill(glass);
+      ctx.strokeStyle='#a3bad0'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.moveTo(0,22); ctx.lineTo(2.5*roll,34); ctx.stroke();
+    }else{
+      ctx.fillStyle='#fff'; ctx.fill(planeBody);
+    }
     ctx.restore();
   }
 
@@ -216,8 +254,12 @@
     ctx.lineCap='round';ctx.lineJoin='round';
     ctx.strokeStyle=active?'rgba(38,152,255,.32)':'rgba(5,46,98,.4)';
     ctx.lineWidth=active?lw*2.3:lw+2;ctx.stroke();
-    ctx.strokeStyle=active?'#77eeff':'rgba(86,176,255,.91)';
+    ctx.strokeStyle=active?'#79caff':'rgba(86,159,255,.91)';
     ctx.lineWidth=lw;ctx.stroke();
+    if(active){
+      ctx.strokeStyle='rgba(209,245,255,.55)';
+      ctx.lineWidth=lw*.35;ctx.stroke();
+    }
   }
 
   const font='Manrope, system-ui, sans-serif';
@@ -234,7 +276,7 @@
     if(!p||alpha<=0)return;
     alpha*=step(-15,60,min(p.x,W-p.x))*step(50,135,min(p.y,H-p.y));
     if(!alpha)return;
-    const flag=/^[A-Z]{2}$/.test(city.iso)?String.fromCodePoint(...Array.from(city.iso,c=>c.charCodeAt(0)+127397)):'';
+    const flag=flagEmoji(city.iso);
     ctx.save();ctx.globalAlpha=alpha;
     ctx.font='800 34px '+font;
     const w1=min(437,ctx.measureText(city.name).width);
@@ -270,8 +312,8 @@
 
   function legBetween(a,b,count) {
     const arc=geodesic(a.p,b.p,a.e,b.e), angle=arc.angle;
-    const altitude=min(.22,angle*(.2+.021*(count%4)));
-    const bend=min(.069,.045*angle)*(1+.22*(count%4));
+    const altitude=min(.15,angle*(.15+.016*(count%4)));
+    const bend=min(.023,.041*angle)*(1+.18*(count%4));
     function flight(t){
       const s=sin(t*PI);
       return mul(unit(add(arc.at(t),mul(arc.axis,s*bend))),1+altitude*s);
@@ -279,7 +321,70 @@
     const segments=Math.ceil(45+angle*68);
     return {a,b,angle,flight,orient:arc.orient,
       path:Array.from({length:segments+1},(_,i)=>flight(i/segments)),
-      range:clamp(3.85*sin(angle/2)+cos(angle/2)-1,.24,2.56)};
+      range:clamp(.275+.82*angle,.30,1.36)};
+  }
+
+  // Settle into the departure view, then follow just behind the aircraft.
+  // Cap the angular gap on long arcs so the jet never outruns the camera.
+  function follow(leg,u){
+    const lead=min(.11,.15/leg.length);
+    const phase=clamp((u-lead)/(1-2*lead),0,1);
+    const progress=mix(phase,ease(phase),.62);
+    const pan=mix(ease(u),progress,.58)-min(.083,.067/leg.angle)*sin(PI*progress);
+    const home=mix(leg.a.range,leg.b.range,pan);
+    const radius=mix(home,max(leg.range,home),4*pan*(1-pan));
+    const heading=mix(leg.a.heading,leg.b.heading,ease(u));
+    return {progress,cam:camera(leg.orient(pan),radius,tilt(radius),heading)};
+  }
+
+  function arrival(ctx,p,seconds){
+    if(!p||seconds<0||seconds>.52)return;
+    const f=seconds/.52;
+    ctx.save();
+    ctx.globalAlpha=(1-f)*.87;
+    ctx.beginPath();ctx.arc(p.x,p.y,10+35*ease(f),0,2*PI);
+    ctx.strokeStyle='#c7e8ff';ctx.lineWidth=2.2;ctx.stroke();
+    ctx.fillStyle='rgba(102,184,255,.23)';ctx.fill();
+    ctx.restore();
+  }
+
+  function flagEmoji(iso){
+    return /^[A-Z]{2}$/.test(iso)?String.fromCodePoint(...Array.from(iso,c=>c.charCodeAt(0)+127397)):'';
+  }
+
+  function title(ctx,year,t) {
+    const alpha=1-step(1.15,1.64,t);
+    if(!alpha)return;
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    ctx.translate(W/2,766-24*ease(t/1.64));
+    const scale=.95+.055*ease(t/1.64);
+    ctx.scale(scale,scale);
+    ctx.textAlign='center';ctx.fillStyle='white';
+    ctx.lineWidth=7;ctx.strokeStyle='rgba(2,9,25,.83)';ctx.lineJoin='round';
+    for(const [line,size,y] of year?[['Everywhere I went',70,0],['in '+year,76,82]]:[['Everywhere I went',70,0]]){
+      ctx.font='800 '+size+'px '+font;
+      ctx.strokeText(line,0,y,618);ctx.fillText(line,0,y,618);
+    }
+    ctx.restore();
+  }
+
+  function recapFlags(ctx,codes,time){
+    if(!codes.length)return;
+    const cols=min(codes.length,12), rows=Math.ceil(codes.length/cols);
+    const size=min(46,Math.floor(610/cols*.84),Math.floor(103/rows*.82));
+    const gap=size*1.23;
+    for(let i=0;i<codes.length;i++){
+      const row=Math.floor(i/cols), inRow=min(cols,codes.length-row*cols);
+      const x=W/2+(i%cols-(inRow-1)/2)*gap;
+      const alpha=step(0,.27,time-.34*i/codes.length);
+      const y=277+row*gap+10*(1-alpha);
+      const flag=flagEmoji(codes[i]);
+      ctx.globalAlpha=alpha;
+      ctx.font=size+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      if(!flag||ctx.measureText(flag).width>size*1.4)text(ctx,codes[i],size*.65,x,y,gap-3);
+      else ctx.fillText(flag,x,y,size*1.15);
+    }
   }
   class FlightGlobe {
     constructor(canvas,earthImage) {
@@ -308,80 +413,105 @@
         this.legs.push(legBetween(a,b,n));
         repeats.set(id,n+1);
       }
+      this.countries=Array.from(countries);
       this.summary=unique.size+' stops  ·  '+countries.size+(countries.size===1?' country':' countries');
       this.duration=0; this.previewTime=0;
       if(!this.legs.length)return;
 
-      const pace=clamp(15/this.legs.length,.64,1);
-      let time=.32;
+      // Snap arrivals to a 120 BPM grid. Let short itineraries breathe.
+      const extra=this.legs.length<=12 ? 1 : 0;
+      let time=2;
       for(const leg of this.legs){
         leg.start=time;
-        leg.length=(1.55+min(1.4,leg.angle*.94))*pace;
+        const beats=leg.angle<.43?2:leg.angle<.88?3:leg.angle<1.22?4:leg.angle<2.05?5:6;
+        leg.length=(beats+extra)*.5;
         time+=leg.length;
       }
       this.end=time;
-      this.duration=Math.ceil((time+2.95)*30)/30;
+      this.duration=time+3.5;
       const hero=this.legs[1]||this.legs[0];
-      this.previewTime=hero.start+.595*hero.length;
+      this.previewTime=hero.start+hero.length-.36;
       for(let i=0;i<points.length;i++){
         const before=this.legs[i-1],after=this.legs[i];
-        points[i].range=clamp(.19+min(before?.angle??PI,after?.angle??PI)*.83,.19,.6);
-        const c=camera([points[i].p,points[i].e],points[i].range,.675);
+        points[i].range=clamp(.205+min(before?.angle??PI,after?.angle??PI)*.92,.21,.535);
+        points[i].heading=.117*sin(1.67*i+.37);
+        const c=camera([points[i].p,points[i].e],points[i].range,tilt(points[i].range),points[i].heading);
         const incoming=before ? c.project(before.flight(.95)) : null;
         const outgoing=after ? c.project(after.flight(.05)) : null;
         points[i].side=((incoming?.y??mid)+(outgoing?.y??mid)<2*mid)?1:-1;
       }
 
-      const last=points[points.length-1];
+      const first=points[0],last=points[points.length-1];
+      const start=turn(first.p,cross(first.p,first.e),-.34);
+      this.openArc=geodesic(start,first.p,east(atan2(start[1],start[0])/rad),first.e);
       let average=[0,0,0];
       for(const s of unique.values()) average=add(average,s.p);
       const target=dot(average,average)<1e-7?last.p:unit(average);
       this.finalArc=geodesic(last.p,target,last.e,east(atan2(target[1],target[0])/rad));
     }
 
-    draw(seconds=0) {
-      const ctx=this.ctx,t=clamp(seconds,0,this.duration);
+    // Preview, scrubbing and encoding all sample this same continuous move.
+    frameAt(seconds){
+      const t=clamp(seconds,0,this.duration);
       const leg=this.legs.find(l=>t<l.start+l.length)||this.legs[this.legs.length-1];
-      const u=leg?clamp((t-leg.start)/leg.length):0;
-      const progress=step(.13,.87,u);
-      const out=leg?step(0,2.08,t-this.end):0;
-      let cam;
       if(!leg){
         const city=this.points[0];
-        cam=city?camera([city.p,city.e],.62,.65):camera([point(35,-12),east(-12)],2.83,.04);
-      }else if(out>0){
-        cam=camera(this.finalArc.orient(out),Math.exp(mix(Math.log(leg.b.range),Math.log(2.87),out)),mix(.675,.015,out));
-      }else{
-        const pan=(step(.015,.45,u)+step(.55,.985,u))/2;
-        const distance=mix(leg.a.range,leg.b.range,pan);
-        const radius=mix(distance,max(leg.range,distance),sin(PI*pan));
-        const pitch=mix(.675,.13,step(.56,2.18,radius));
-        cam=camera(leg.orient(pan),radius,pitch);
+        const cam=city?camera([city.p,city.e],.62,.65):camera([point(35,-12),east(-12)],2.83,.04);
+        return {t,cam};
       }
+      const u=clamp((t-leg.start)/leg.length);
+      const out=step(.38,2.7,t-this.end);
+      let {cam,progress}=follow(leg,u);
+      if(t<2){
+        const w=step(0,2,t);
+        const d=Math.exp(mix(Math.log(2.56),Math.log(leg.a.range),w));
+        const pitch=mix(.12,tilt(leg.a.range),w);
+        cam=camera(this.openArc.orient(w),d,pitch,mix(-.14,leg.a.heading,w));
+      }else if(out>0){
+        const d=Math.exp(mix(Math.log(leg.b.range),Math.log(2.96),out));
+        const pitch=mix(tilt(leg.b.range),.015,out);
+        cam=camera(this.finalArc.orient(out),d,pitch,leg.b.heading*(1-out));
+      }
+      return {t,leg,cam,progress};
+    }
 
+    draw(seconds=0) {
+      const ctx=this.ctx,{t,leg,cam,progress}=this.frameAt(seconds);
       ctx.save(); ctx.scale(ctx.canvas.width/W,ctx.canvas.height/H);
       if(!this.gpu||!this.gpu(ctx,cam)){
         if(!this.cpu)this.cpu=makeCPU(this.img);
         this.cpu(ctx,cam);
       }
       const done=new Set();
+      const reveal=leg?step(1.43,1.86,t):1;
       for(const l of this.legs){
         path(ctx,cam,l,l===leg?progress:1,l===leg&&progress<1);
         if(l===leg)break;
       }
       for(let i=0;i<this.points.length;i++){
         const city=this.points[i];
-        if(i>0&&t<this.legs[i-1].start+.87*this.legs[i-1].length)break;
+        if(i>0){
+          const incoming=this.legs[i-1];
+          if(t<incoming.start+incoming.length-.12)break;
+        }
         if(done.has(city.key))continue;
         done.add(city.key);
         const p=cam.project(city.p);
-        if(p)pin(ctx,p,clamp(7.5/sqrt(p.depth),4,10));
+        if(p){
+          ctx.globalAlpha=reveal;
+          pin(ctx,p,clamp(7.5/sqrt(p.depth),4,10));
+          ctx.globalAlpha=1;
+        }
       }
       if(leg){
         const pa=cam.project(leg.a.p),pb=cam.project(leg.b.p);
         const p=cam.project(leg.flight(progress));
-        tag(ctx,leg.a,pa,1-step(.38,.5,u),p);
-        tag(ctx,leg.b,pb,step(.5,.58,u)*(1-step(0,.22,out)),p);
+        const elapsed=t-leg.start,remaining=leg.length-elapsed;
+        const hold=min(.47,leg.length*.37);
+        arrival(ctx,pa,elapsed+.07);
+        if(leg===this.legs[this.legs.length-1])arrival(ctx,pb,.07-remaining);
+        tag(ctx,leg.a,pa,reveal*(1-step(hold-.15,hold+.08,elapsed)),p);
+        tag(ctx,leg.b,pb,(1-step(hold-.15,hold+.08,remaining))*(1-step(.29,.62,-remaining)),p);
         if(progress>0&&progress<1){
           const prior=cam.project(leg.flight(progress-.001)),next=cam.project(leg.flight(progress+.001));
           if(p&&prior&&next){
@@ -394,13 +524,17 @@
         }
       }else if(this.points.length)tag(ctx,this.points[0],cam.project(this.points[0].p),1,false);
       ctx.shadowColor='rgba(1,11,33,.86)';ctx.shadowBlur=9;ctx.shadowOffsetY=2;
+      if(leg)title(ctx,this.year,t);
       if(this.year){
-        aircraft(ctx,65,115,.72,.45);
-        text(ctx,this.year,30,136,126,86);
+        ctx.globalAlpha=reveal*(leg?1-step(.48,1.04,t-this.end):1);
+        aircraft(ctx,65,115,.72,.40);
+        text(ctx,this.year,28,133,125,84);
       }
-      if(out>.38){
-        ctx.globalAlpha=step(.38,.81,out);
-        text(ctx,this.summary,45,W/2,267+22*(1-ctx.globalAlpha));
+      if(leg&&t>this.end+1.38){
+        const age=t-this.end-1.38;
+        ctx.globalAlpha=step(0,.47,age);
+        text(ctx,this.summary,46,W/2,211+17*(1-ctx.globalAlpha));
+        recapFlags(ctx,this.countries,age-.21);
       }
       ctx.restore();
     }

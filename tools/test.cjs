@@ -113,3 +113,31 @@ test('count countries once and avoid empty flights', () => {
   assert.equal(route('Paris', 'CDG', 'ORY').duration, 0);
   assert.equal(route().legs.length, 0);
 });
+
+test('a short trip and a full year both land on half-second beats', () => {
+  const stops = ['Lisbon', 'Athens', 'Singapore', 'Auckland'];
+  for (const trip of [route(...stops), route(...Array(9).fill(stops).flat())]) {
+    assert.equal(trip.legs[0].start, 2);
+    assert.equal(trip.duration, trip.end + 3.5);
+    for (const leg of trip.legs) {
+      assert.ok(Number.isInteger((leg.start + leg.length) * 2));
+      assert.ok(leg.length >= 1);
+    }
+  }
+});
+
+test('camera follows through mid-flight and keeps the aircraft in view', () => {
+  const trip = route('Lisbon', 'Athens', 'Tokyo', 'San Francisco', 'Reykjavík', 'Oslo', 'Stockholm');
+  const delta = (a,b) => Math.hypot(...a.map((v,i) => v-b[i]));
+  for (const leg of trip.legs) {
+    const center = leg.start + leg.length / 2;
+    const at = t => trip.frameAt(t).cam;
+    assert.ok(delta(at(center-.02).eye, at(center+.02).eye) > .0001);
+    assert.ok(delta(at(leg.start-.0001).eye, at(leg.start+.0001).eye) < .001);
+    for (let i = 0; i < leg.length * 30; i++) {
+      const {cam,progress} = trip.frameAt(leg.start + i / 30);
+      const p = cam.project(leg.flight(progress));
+      assert.ok(p && p.x > 50 && p.x < 670 && p.y > 180 && p.y < 1100);
+    }
+  }
+});
