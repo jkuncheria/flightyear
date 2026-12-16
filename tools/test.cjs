@@ -9,9 +9,9 @@ const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 const window = {};
 let requests = 0;
 async function fetch(url) {
-  assert.equal(url, './assets/cities.json');
+  assert.equal(url.split('?')[0], './assets/cities.json');
   requests++;
-  return { ok: true, json: () => JSON.parse(read(url)) };
+  return { ok: true, json: () => JSON.parse(read(url.split('?')[0])) };
 }
 // globe.js creates its plane silhouette at load time. No drawing is needed here.
 class Path2D {}
@@ -38,6 +38,55 @@ test('ambiguous cities can be qualified and partial names only suggest', () => {
   assert.equal(Cities.match('Lond'), null);
   assert.equal(Cities.search('Lond', 2).length, 2);
   assert.equal(Cities.match('NotARealCityXYZ'), null);
+});
+
+test('O’Hare spellings work in search and pasted routes', () => {
+  const chicago = Cities.match('Chicago');
+  for (const q of ['ohaire', 'ohare', 'O’Hare', "O'Hare", 'O Hare', 'O’Haire Airport',
+                   'Chicago O’Hare Intl Airport', 'Chicago O’Hare International Airport (ORD)', 'ORD', 'ord']) {
+    assert.equal(Cities.match(q), chicago, q);
+    const [hit] = Cities.suggest(q);
+    assert.equal(hit.city, chicago);
+    assert.equal(hit.code, 'ORD');
+    assert.match(hit.name, /O.Hare/);
+    assert.equal(Cities.search(q).filter(c => c === chicago).length, 1);
+  }
+  assert.equal(Cities.match("O'Hare (LHR)"), null);
+  assert.match(route('ohaire', 'ORD', 'Heathrow', 'Chicago Midway').summary, /2 stops.*2 countries/);
+});
+
+test('airport names and three-letter codes resolve to the same destination', () => {
+  for (const [name,code] of [['Heathrow','LHR'],['London Heathrow Airport','LHR'],
+    ['Dulles','IAD'],['LaGuardia','LGA'],['La Guardia Airport','LGA'],
+    ['Charles de Gaulle','CDG'],['Schiphol','AMS'],['Haneda','HND'],
+    ['John F. Kennedy International Airport','JFK'],['Midway Airport','MDW']]) {
+    assert.equal(Cities.match(name), Cities.match(code), name);
+  }
+  assert.equal(Cities.match('NYC'), Cities.match('New York'));
+  assert.equal(Cities.search('New')[0], Cities.match('New York'));
+});
+
+test('typos and partial names suggest airports without guessing on paste', () => {
+  for (const q of ['Heathr', 'Heathrwo', 'Heathrw', 'Heathrxw', 'Heathrrow']) {
+    assert.equal(Cities.suggest(q)[0]?.code, 'LHR', q);
+    assert.equal(Cities.match(q), null);
+  }
+  assert.equal(Cities.suggest('ohai')[0].code, 'ORD');
+  assert.equal(Cities.match('Alexandria International Airport'), null);
+  const hits = Cities.suggest('Alexandria International Airport');
+  assert.deepEqual(new Set(hits.map(h => h.code)), new Set(['HBE', 'AEX']));
+  assert.equal(Cities.suggest('Alexandria International Airport', 1).length, 1);
+});
+
+test('every bundled airport name with its code resolves to the mapped city', () => {
+  const { airports, airportNames } = JSON.parse(read('assets/cities.json'));
+  for (const [code,id] of Object.entries(airports)) {
+    const city = Cities.get(id);
+    assert.ok(city, code);
+    assert.equal(Cities.match(code), city, code);
+    const name = airportNames[code];
+    if (name) assert.equal(Cities.match(name + ' (' + code + ')'), city, name);
+  }
 });
 
 // Route calculation does not require creating a canvas or a WebGL context.

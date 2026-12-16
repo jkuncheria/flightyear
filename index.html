@@ -18,10 +18,10 @@
   <link rel="preload" href="assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/earth.jpg" as="image">
   <link rel="stylesheet" href="style.css">
-  <script defer src="cities.js"></script>
+  <script defer src="cities.js?v=2"></script>
   <script defer src="globe.js"></script>
   <script defer src="encoder.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
@@ -67,7 +67,7 @@
       </div>
       <div class="lookup">
         <svg><use href="#search"/></svg>
-        <input id="city" placeholder="Search for a city or airport" aria-label="Search for a city or airport" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" spellcheck="false" autocomplete="off" disabled>
+        <input id="city" placeholder="City, airport name or code" aria-label="Search for a city, airport name or code" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" spellcheck="false" autocomplete="off" disabled>
         <div id="suggestions" role="listbox" hidden></div>
       </div>
       <div class="summary"><span id="count">Example route</span><button class="text" id="clear" disabled>Clear</button></div>
@@ -86,7 +86,7 @@
       <button class="dismiss" type="button" aria-label="Close"><svg><use href="#close"/></svg></button>
       <h2 id="pasteTitle">Paste your route</h2>
       <p>List your stops in order, including trips back home. Use commas, arrows or one stop per line.</p>
-      <textarea id="pasted" rows="5" placeholder="London, Lisbon, Athens, London" aria-label="Cities or airport codes" maxlength="5000" autofocus></textarea>
+      <textarea id="pasted" rows="5" placeholder="London, Lisbon, Athens, Heathrow" aria-label="Cities, airport names or codes" maxlength="5000" autofocus></textarea>
       <div id="reads" role="status"></div>
       <label class="append"><input type="checkbox" id="append"> Add to my current route</label>
       <button type="submit" class="primary" id="useList">Use this route</button>

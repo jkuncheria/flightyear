@@ -199,23 +199,25 @@
   }
   function suggest() {
     if (!city.value.trim()) return closeList();
-    matches = Cities.search(city.value);
+    const hits = Cities.suggest(city.value);
+    matches = hits.map(hit => hit.city);
     menu.replaceChildren();
     const rect = city.getBoundingClientRect();
     menu.classList.toggle('above', rect.bottom > (window.visualViewport?.height || innerHeight) * .62);
-    matches.forEach((s,i) => {
+    hits.forEach(({city:s, code, name:airportName},i) => {
       const item = element('div');
       item.id = 'match-' + i;
       item.setAttribute('role','option');
-      const name = element('b','',s.name);
-      name.append(element('small','',[s.region,s.country].filter(Boolean).join(', ')));
+      const name = element('b','',code ? s.name + ' · ' + code : s.name);
+      const detail = airportName ? airportName + ' · ' + s.country : [s.region,s.country].filter(Boolean).join(', ');
+      name.append(element('small','',detail));
       item.append(element('span','flag',flag(s.iso)),name);
       item.onmousedown = ev => ev.preventDefault();
       item.onmousemove = () => selectMatch(i);
       item.onclick = () => addStop(s);
       menu.append(item);
     });
-    if (!matches.length) menu.append(element('div','empty','No matches. Try a nearby city or a three-letter airport code.'));
+    if (!matches.length) menu.append(element('div','empty','No matches. Try a city, airport name or three-letter code.'));
     menu.hidden = false;
     city.setAttribute('aria-expanded','true');
     menu.scrollTop = 0;
@@ -242,7 +244,7 @@
     const parsed = tooMany ? [] : raw.map(Cities.match);
     const bad = tooMany ? [] : raw.filter((_,i) => !parsed[i]);
     const error = tooMany ? 'Use up to ' + maxStops + ' stops per video.' :
-      bad.length ? 'Couldn’t find ' + bad.join(', ') : '';
+      bad.length ? 'Try a city or three-letter airport code for ' + bad.join(', ') : '';
     summary.classList.toggle('error', !!error);
     summary.textContent = error || parsed.map(s => s.name + ' (' + s.iso + ')').join(' → ');
     $('useList').disabled = !!error || !parsed.length;

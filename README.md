@@ -2,13 +2,13 @@
 
 [**Make your flight video**](https://jkuncheria.github.io/flightyear/) · [Built by Justin](https://x.com/SonGokuAI)
 
-Turn a list of cities or airport codes into a vertical video of your year in flights. Search, animation and export run in your browser. No account, API key or upload required.
+Turn a list of cities, airport names or airport codes into a vertical video of your year in flights. Search, animation and export run in your browser. No account, API key or upload required.
 
 [![A plane flies over the Mediterranean on its way to Athens in Flightyear](assets/preview.jpg)](https://jkuncheria.github.io/flightyear/)
 
 ## Make a video
 
-1. Open [Flightyear](https://jkuncheria.github.io/flightyear/), select **Paste list** and try `London, Lisbon, Athens, Cairo, Dubai`. Arrows and line breaks work too. Or search for each city individually.
+1. Open [Flightyear](https://jkuncheria.github.io/flightyear/), select **Paste list** and try `London, Lisbon, Athens, Cairo, Dubai`. Arrows and line breaks work too. Or search for each stop individually. For example, `O’Hare`, `Chicago O'Hare International Airport` and `ORD` all add Chicago.
 2. Check the matches. Include your starting point, trips back home and any layovers you want to count. For ambiguous names, try `London ON` or an uppercase airport code. Drag stops to reorder them or focus a handle and use the arrow keys.
 3. Pick a year or hide it. Preview the animation, select **Download video**, keep the tab visible while it renders, then save the file. Add music when you post.
 
@@ -41,5 +41,5 @@ The application code is available under the [MIT License](LICENSE). Bundled asse
 
 - Earth imagery by Reto Stöckli, [NASA Earth Observatory, Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/). The May map is resized for the browser.
 - Place names, coordinates and country data from [GeoNames](https://www.geonames.org/export/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The bundled index selects and renames places, rounds coordinates, adds aliases and destinations, and combines them with airport codes.
-- Airport codes from [OurAirports](https://ourairports.com/data/), public domain, mapped to nearby destinations.
+- Airport names and codes from [OurAirports](https://ourairports.com/data/), public domain, mapped to nearby destinations.
 - [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) under the [SIL Open Font License](assets/OFL.txt).

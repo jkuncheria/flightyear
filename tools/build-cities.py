@@ -117,8 +117,12 @@ for city, airports in overrides.items():
         print('Check metro name:',city)
 
 airport_data = fetch('https://davidmegginson.github.io/ourairports-data/airports.csv')
+airport_names = {}
 for a in csv.DictReader(io.StringIO(airport_data.decode('utf-8-sig'))):
     code,iso,place = a['iata_code'],a['iso_country'],a['municipality'].strip()
+    # Include metro overrides too, but never invent names for city-only codes.
+    if code and a['type'] not in ('closed','heliport') and a['name'].strip():
+        airport_names[code] = a['name'].strip()
     if code in codes or not re.fullmatch('[A-Z]{3}',code) or a['scheduled_service']!='yes':
         continue
     if not place or a['type'] in ('closed','heliport'):
@@ -158,7 +162,8 @@ for caption, spellings in popular.items():
 cities = [rec for pop,rec in sorted(rows,key=lambda pair:-pair[0])]
 used={r[2] for r in cities}
 payload={'countries':countries,'regions':{k:v for k,v in regions.items() if k in used},
-         'cities':cities,'aliases':aliases,'airports':codes}
+         'cities':cities,'aliases':aliases,'airports':codes,
+         'airportNames':{code:airport_names[code] for code in codes if code in airport_names}}
 assert len(cities) > 15000 and len(codes) > 2000 and len(cities) == len(by_id)
 output=Path(__file__).resolve().parents[1] / 'assets' / 'cities.json'
 output.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
